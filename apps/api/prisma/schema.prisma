@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id               String   @id @default(uuid())
+  name             String
+  plan             String   @default("free")
+  stripeCustomerId String?  @map("stripe_customer_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  members       OrganizationMember[]
+  contracts     Contract[]
+  templates     Template[]
+  invites       Invite[]
+  subscriptions Subscription[]
+
+  @@map("organizations")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String?  @map("password_hash")
+  googleId     String?  @unique @map("google_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  memberships    OrganizationMember[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  contractVersions ContractVersion[]
+
+  @@map("users")
+}
+
+model OrganizationMember {
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  role           String   @default("member")
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, userId])
+  @@index([organizationId])
+  @@map("organization_members")
+}
+
+model Contract {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  title          String
+  content        String    @default("")
+  status         String    @default("draft")
+  version        Int       @default(1)
+  riskScore      Float?    @map("risk_score")
+  riskSummary    String?   @map("risk_summary")
+  expiresAt      DateTime? @map("expires_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parties      ContractParty[]
+  versions     ContractVersion[]
+  auditLogs    AuditLog[]
+  notifications Notification[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("contracts")
+}
+
+model ContractVersion {
+  id         String   @id @default(uuid())
+  contractId String   @map("contract_id")
+  version    Int
+  content    String
+  changedBy  String   @map("changed_by")
+  changedAt  DateTime @default(now()) @map("changed_at")
+  diff       String?
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [changedBy], references: [id])
+
+  @@index([contractId])
+  @@map("contract_versions")
+}
+
+model ContractParty {
+  id         String    @id @default(uuid())
+  contractId String    @map("contract_id")
+  name       String
+  email      String
+  role       String    @default("signer")
+  signedAt   DateTime? @map("signed_at")
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("contract_parties")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  contractId String   @map("contract_id")
+  event      String
+  actorId    String   @map("actor_id")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  metadata   Json     @default("{}")
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  actor    User     @relation(fields: [actorId], references: [id])
+
+  @@index([contractId])
+  @@map("audit_logs")
+}
+
+model Template {
+  id             String  @id @default(uuid())
+  organizationId String? @map("organization_id")
+  name           String
+  category       String  @default("general")
+  description    String  @default("")
+  content        String  @default("")
+  isGlobal       Boolean @default(false) @map("is_global")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("templates")
+}
+
+model Notification {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  type       String
+  message    String
+  contractId String?   @map("contract_id")
+  read       Boolean   @default(false)
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contract Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model Invite {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  email          String
+  role           String    @default("member")
+  token          String    @unique
+  expiresAt      DateTime  @map("expires_at")
+  acceptedAt     DateTime? @map("accepted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([token])
+  @@map("invites")
+}
+
+model Subscription {
+  id                   String    @id @default(uuid())
+  organizationId       String    @map("organization_id")
+  stripeSubscriptionId String?   @map("stripe_subscription_id")
+  planId               String    @map("plan_id")
+  status               String    @default("trialing")
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("subscriptions")
+}
