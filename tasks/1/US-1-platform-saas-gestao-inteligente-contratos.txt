@@ -1,0 +1,63 @@
+US-1 — Plataforma SaaS de Gestão Inteligente de Contratos com IA (ContractIQ)
+=============================================================================
+
+CONTEXTO
+--------
+ContractIQ é uma plataforma SaaS B2B que capacita empresas a gerir contratos de forma inteligente. A solução integra IA (GPT-4o) para análise automatizada de risco, suporta todo o ciclo de vida contratual (criação, revisão, assinatura digital, monitoramento) e oferece features enterprise como multi-tenancy, auditoria completa e alertas contextualizados.
+
+HISTORIA
+--------
+Como gerente de contratos em uma empresa,
+quero uma plataforma que centralize a gestão completa de contratos com análise inteligente de risco,
+para reduzir tempo de processamento, identificar cláusulas problemáticas e garantir conformidade.
+
+CRITERIOS DE ACEITACAO
+-----------------------
+1. Sistema multi-tenant isolado por organização (RLS habilitado no PostgreSQL)
+2. Autenticação funcionando com email/senha e SSO Google
+3. Gestão de organizações e convites de membros com roles diferenciados
+4. Editor WYSIWYG de contratos com library de templates
+5. Upload e OCR de contratos (PDF/DOCX) até 10MB
+6. Análise de risco por IA retornando resultado em menos de 10 segundos
+7. Assinatura digital com validade jurídica (ICP-Brasil)
+8. Dashboard mostrando contratos ativos, vencendo e vencidos
+9. Alertas por e-mail e notificações in-app para eventos críticos
+10. Histórico de versões completo e trilha de auditoria
+11. Planos e cobrança via Stripe integrados
+12. Cobertura de testes >= 80%
+13. Deploy automatizado via CI/CD com rollback em caso de falha
+
+REGRAS TECNICAS
+---------------
+- Frontend: Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Zustand, React Hook Form + Zod, PDF.js
+- Backend: Node.js + NestJS, TypeScript, Prisma ORM, PostgreSQL (multi-tenant RLS), Redis, BullMQ, WebSockets
+- IA: OpenAI GPT-4o, LangChain, pgvector para embeddings
+- Infraestrutura: AWS ECS Fargate, Docker, GitHub Actions, Terraform
+- Seguir convencoes do CLAUDE.md
+- Sem over-engineering — priorizar MVP funcional
+- Validar inputs nas bordas do sistema
+
+CRITERIOS DE TESTE (QA)
+------------------------
+API:
+  - Verificar isolamento multi-tenant: usuario da org A nao consegue acessar dados da org B
+  - Testar OCR com PDFs e DOCX de diferentes tamanhos (até 10MB)
+  - Validar tempo de resposta da análise de IA (< 10 segundos)
+  - Testar assinatura digital com certificados ICP-Brasil válidos
+  - Validar fluxo completo de pagamento via Stripe (criação, renovação, cancelamento)
+  - Testar WebSocket para notificações em tempo real
+  - Validar histórico de versões e trilha de auditoria
+
+E2E:
+  - Criar organização → convidar membros → configurar → fazer upload de contrato → analisar → assinar
+  - Verificar alertas de contratos próximos ao vencimento
+  - Testar rollback automatizado em caso de deploy com falha
+  - Validar que notificações in-app chegam em tempo real aos usuários
+
+FORA DO ESCOPO
+--------------
+- Integrações com sistemas externos (SAP, ERP, etc.) — será roadmap futura
+- Análise preditiva de litígios — validar MVP básico primeiro
+- Mobile app nativa — começar com responsive web
+- Blockchain para notarização — usar solução tradicional primeiro
+- Tradução automática de contratos — suportar apenas português e inglês no MVP
