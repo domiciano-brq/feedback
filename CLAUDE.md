@@ -26,10 +26,11 @@ Nenhum `package.json` ou arquivo de configuracao detectado. Verifique os scripts
 This workspace is being operated by a squad of AI agents.
 
 Pipeline:
-1. Product Owner
-2. Tech Lead
-3. Dev Fullstack
-4. Code Review
-5. PR Creator
+1. Reviewer
+2. PR Creator
 
-Flow: Product Owner → Tech Lead → Dev Fullstack → Code Review → PR Creator
+Flow: Reviewer → PR Creator
+
+## Pipeline Instructions
+
+O Reviewer analisa as mudancas. Se APPROVED, o PR Creator abre o PR.
